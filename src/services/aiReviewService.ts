@@ -1,13 +1,36 @@
 import { Submission, AIScorecard } from '../types/codeSync';
 
 /**
- * Simulates AI Principal Engineer evaluation for competitive programming solutions.
- * Evaluates SOLID/DRY principles, code readability, time & space complexity, edge cases,
- * and generates FAANG interview follow-up questions.
+ * Connects Frontend directly to Express Backend API endpoint (/api/ai/review)
+ * with fallback for client-side execution.
  */
+export async function fetchBackendAIReview(submission: Partial<Submission>): Promise<AIScorecard> {
+  try {
+    const res = await fetch('/api/ai/review', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code: submission.code,
+        language: submission.language,
+        problemTitle: submission.problemTitle,
+        topic: submission.topic
+      })
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      if (data.scorecard) return data.scorecard;
+    }
+  } catch (err) {
+    console.warn('Backend API offline or fallback mode triggered', err);
+  }
+
+  // Fallback engine
+  return generateAIPrincipalReview(submission);
+}
+
 export function generateAIPrincipalReview(submission: Partial<Submission>): AIScorecard {
   const isCpp = submission.language === 'C++';
-  const isPython = submission.language === 'Python';
 
   let timeComplexity = 'O(N)';
   let spaceComplexity = 'O(1)';
