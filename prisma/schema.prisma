@@ -1,0 +1,100 @@
+// Prisma Schema for CodeSync AI Full-Stack Platform
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Platform {
+  LeetCode
+  Codeforces
+  CodeChef
+  AtCoder
+  HackerRank
+}
+
+enum Difficulty {
+  Easy
+  Medium
+  Hard
+  Div3
+  Div2
+  Div1
+  Star_1
+  Star_2
+  Star_3
+  Star_4
+  Star_5
+}
+
+model User {
+  id               String       @id @default(uuid())
+  email            String       @unique
+  githubUsername   String       @unique
+  avatarUrl        String?
+  accessToken      String?
+  currentStreak    Int          @default(0)
+  longestStreak    Int          @default(0)
+  totalSolved      Int          @default(0)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  repositories     Repository[]
+  submissions      Submission[]
+}
+
+model Repository {
+  id             String   @id @default(uuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  repoName       String   // e.g. "cp-portfolio"
+  owner          String   // e.g. "abhishek"
+  branch         String   @default("main")
+  isPrivate      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+}
+
+model Submission {
+  id             String       @id @default(uuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problemId      String
+  problemTitle   String
+  platform       Platform
+  topic          String
+  difficulty     Difficulty
+  language       String
+  runtime        String
+  memory         String
+  code           String       @db.Text
+  accepted       Boolean      @default(true)
+  syncedToGithub Boolean      @default(false)
+  commitHash     String?
+  timestamp      DateTime     @default(now())
+
+  scorecard      AIScorecard?
+}
+
+model AIScorecard {
+  id                      String     @id @default(uuid())
+  submissionId            String     @unique
+  submission              Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  readabilityScore        Float
+  maintainabilityScore    Float
+  optimizationScore       Float
+  interviewReadiness      Float
+  overallScore            Float
+  timeComplexity          String
+  spaceComplexity         String
+  summaryFeedback         String     @db.Text
+  keyStrengths            String[]
+  refactoringSuggestions String[]
+  edgeCasesChecked        String[]
+  improvedCodeSnippet     String?    @db.Text
+  interviewQuestions      String[]
+  createdAt               DateTime   @default(now())
+}
