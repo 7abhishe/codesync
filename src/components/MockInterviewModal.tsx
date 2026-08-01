@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Submission } from '../types/codeSync';
-import { MessageSquare, X, Send, Bot, User, Sparkles, CheckCircle2 } from 'lucide-react';
+import { MessageSquare, X, Send, Bot, User, Sparkles } from 'lucide-react';
 
 interface MockInterviewModalProps {
   submission: Submission;
@@ -17,41 +17,68 @@ export const MockInterviewModal: React.FC<MockInterviewModalProps> = ({ submissi
   const [messages, setMessages] = useState<Message[]>([
     {
       sender: 'ai',
-      text: `Hello Abhishek! I'm your AI Principal Engineer interviewer. I reviewed your accepted ${submission.language} solution for "${submission.problemTitle}" on ${submission.platform}.\n\nTo start off: Can you explain your overall strategy and why you selected ${submission.scorecard?.timeComplexity || 'O(N)'} time complexity?`,
+      text: `Hello Abhishek! I'm your AI Principal Engineer interviewer (simulating Google L6 / Meta E7). I reviewed your accepted ${submission.language} solution for "${submission.problemTitle}" on ${submission.platform}.\n\nTo start off: Can you explain your overall strategy and why you selected ${submission.scorecard?.timeComplexity || 'O(N)'} time complexity?`,
       timestamp: '12:00 PM'
     }
   ]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
 
-  const handleSend = () => {
+  const handleSend = async () => {
     if (!input.trim()) return;
 
+    const currentInput = input;
     const userMsg: Message = {
       sender: 'user',
-      text: input,
+      text: currentInput,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
 
-    setMessages(prev => [...prev, userMsg]);
+    const newMessages = [...messages, userMsg];
+    setMessages(newMessages);
     setInput('');
     setIsTyping(true);
 
-    // AI Response simulation
-    setTimeout(() => {
-      let responseText = "Excellent explanation! Your approach correctly leverages space-time trade-offs. Now, how would your code handle integer overflow or large input streams that cannot fit entirely into memory?";
-      if (messages.length > 2) {
-        responseText = "Great job during this mock technical session! You demonstrated strong algorithmic intuition and clear communication. Your interview readiness score for this topic is 9.8 / 10.";
-      }
+    try {
+      // Call dynamic backend API endpoint
+      const res = await fetch('/api/ai/interview-chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userMessage: currentInput,
+          problemTitle: submission.problemTitle,
+          language: submission.language,
+          historyCount: newMessages.filter(m => m.sender === 'user').length
+        })
+      });
 
+      if (res.ok) {
+        const data = await res.json();
+        if (data.reply) {
+          const aiMsg: Message = {
+            sender: 'ai',
+            text: data.reply,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          };
+          setMessages(prev => [...prev, aiMsg]);
+          setIsTyping(false);
+          return;
+        }
+      }
+    } catch (err) {
+      console.warn('API error, falling back', err);
+    }
+
+    // Fallback response
+    setTimeout(() => {
       const aiMsg: Message = {
         sender: 'ai',
-        text: responseText,
+        text: `As your AI Principal Engineer interviewer, let's keep focusing on "${submission.problemTitle}". How does your ${submission.language} implementation handle integer bounds and edge cases?`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages(prev => [...prev, aiMsg]);
       setIsTyping(false);
-    }, 1200);
+    }, 800);
   };
 
   return (
